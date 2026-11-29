@@ -135,6 +135,11 @@ describe("getAccountAlerts", () => {
     // Suica・取引所などは対象外
     seedAccount("acc-suica", "モバイルSuica", "モバイルSuica", 1_305, "ok", otherCategoryId);
     db.update(schema.accounts).set({ category: "other" }).where(eq(schema.accounts.id, "acc-suica")).run();
+    // 金融機関が「銀行」でも iDeCo(年金)・証券は評価額なので対象外
+    seedAccount("acc-bank-pension", "ろうきんiDeCo", "北陸労働金庫", 0, "ok", bankCategoryId);
+    db.update(schema.accounts).set({ category: "pension" }).where(eq(schema.accounts.id, "acc-bank-pension")).run();
+    seedAccount("acc-bank-sec", "労金証券", "北陸労働金庫", 0, "ok", bankCategoryId);
+    db.update(schema.accounts).set({ category: "securities" }).where(eq(schema.accounts.id, "acc-bank-sec")).run();
     const ids = getAccountAlerts(db, { threshold: 10_000 })
       .filter((a: AccountAlert) => a.kind === "low_balance")
       .map((a: AccountAlert) => a.accountId);

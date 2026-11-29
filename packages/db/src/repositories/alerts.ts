@@ -88,11 +88,15 @@ const isCardRow = (row: AlertRow): boolean =>
   row.scheduledWithdrawalAmount !== null || row.category === "card";
 
 /**
- * low_balance（残高不足警告）の対象カテゴリ。**残高が少ない＝異常と言えるのは銀行系だけ**。
- * カード（利用可能枠/0）・証券（現金残高）・年金（評価額）・その他（Suica・e-money・取引所など、
- * 残高 0 が正常な運用）に一律しきい値を当てると、消えない警告が溜まるだけになる。
- * 銀行系の判定は `isBankRow`（institution_categories.name === "銀行" も拾う）に従う。
+ * low_balance（残高不足警告）の対象か。**残高が少ない＝異常と言えるのは銀行系の預金口座**。
+ * - 銀行系の判定は `isBankRow`（category=bank または金融機関カテゴリ名が「銀行」）。
+ *   証劵会社の銀行カテゴリや労金のように `category="other"` でも銀行に並ぶものは拾う。
+ * - ただし金融機関が「銀行」でも pension/securities の口座は評価額（現金残高ではない）なので除外する。
+ * - カード・年金・証券・電子マネー・取引所は、残高 0 が正常な運用なので対象外。
  */
+function isLowBalanceTarget(row: AlertRow): boolean {
+  return isBankRow(row) && row.category !== "pension" && row.category !== "securities";
+}
 
 /**
  * 銀行系口座（引き落とし口座の候補）かの判定。web（設定画面）と共有する唯一の述語。
@@ -586,7 +590,7 @@ export function getAccountAlerts(
     }));
 
   const lowBalanceAlerts: AccountAlert[] = rows
-    .filter((row) => isBankRow(row) && row.balance <= threshold)
+    .filter((row) => isLowBalanceTarget(row) && row.balance <= threshold)
     .map((row) => ({
       kind: "low_balance" as const,
       accountId: row.accountId,
