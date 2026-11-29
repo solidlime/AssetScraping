@@ -118,6 +118,29 @@ describe("getAccountAlerts", () => {
     expect(ids).toEqual(["acc-bank"]);
   });
 
+  it("銀行系（institution カテゴリが「銀行」）なら category が other でも対象、電子マネーは対象外", () => {
+    const bankCategoryId = seedBankCategory();
+    const ts = new Date().toISOString();
+    db.insert(schema.institutionCategories)
+      .values({ name: "その他", displayOrder: 99, createdAt: ts, updatedAt: ts })
+      .run();
+    const otherCategoryId = db
+      .select({ id: schema.institutionCategories.id })
+      .from(schema.institutionCategories)
+      .where(eq(schema.institutionCategories.name, "その他"))
+      .get()!.id;
+    // 労金のように category="other" だが金融機関カテゴリは「銀行」のものは対象
+    seedAccount("acc-roukin", "北陸労働金庫", "北陸労働金庫", 400, "ok", bankCategoryId);
+    db.update(schema.accounts).set({ category: "other" }).where(eq(schema.accounts.id, "acc-roukin")).run();
+    // Suica・取引所などは対象外
+    seedAccount("acc-suica", "モバイルSuica", "モバイルSuica", 1_305, "ok", otherCategoryId);
+    db.update(schema.accounts).set({ category: "other" }).where(eq(schema.accounts.id, "acc-suica")).run();
+    const ids = getAccountAlerts(db, { threshold: 10_000 })
+      .filter((a: AccountAlert) => a.kind === "low_balance")
+      .map((a: AccountAlert) => a.accountId);
+    expect(ids).toEqual(["acc-roukin"]);
+  });
+
   it("しきい値ちょうど・負残高も low_balance（本家 <= 判定踏襲）", () => {
     seedAccount("acc-eq", "ちょうど口座", "銀行", 100_000);
     seedAccount("acc-neg", "マイナス口座", "カード", -5_000);

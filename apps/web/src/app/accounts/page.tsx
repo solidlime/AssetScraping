@@ -1,5 +1,5 @@
-import { countUnresolvedCards, getAccountAlerts, getAccountsGroupedByCategory, getDb, getUpcomingWithdrawals, getWithdrawalAccountState, getWithdrawalAlertDays, summarizeWithdrawals } from "@asset-scraping/db";
-import { CreditCard } from "lucide-react";
+import { countUnresolvedCards, getAccountAlerts, getAccountsGroupedByCategory, getDb, getLowBalanceThreshold, getUpcomingWithdrawals, getWithdrawalAccountState, getWithdrawalAlertDays, summarizeWithdrawals } from "@asset-scraping/db";
+import { CreditCard, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { PageLayout } from "../../components/layout/page-layout";
 import { Badge } from "../../components/ui/badge";
@@ -42,6 +42,9 @@ export default async function AccountsPage() {
     alerts.filter((a) => a.kind === "scheduled_withdrawal"),
   );
   const alertDays = getWithdrawalAlertDays(db);
+  // 低残高警告は「なぜ出ているか」を出さないとバッジの数字が謎になる。しきい値付きで列挙する
+  const lowBalanceAlerts = alerts.filter((a) => a.kind === "low_balance");
+  const lowBalanceThreshold = getLowBalanceThreshold(db);
 
   return (
     <PageLayout
@@ -56,6 +59,30 @@ export default async function AccountsPage() {
         </>
       }
     >
+      {lowBalanceAlerts.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle icon={Wallet}>残高が少ない口座</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              {lowBalanceAlerts.map((alert) => (
+                <li key={alert.accountId} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                  <span className="font-semibold text-foreground">{alert.accountName}</span>
+                  <span>残高 {alert.balance.toLocaleString("ja-JP")}円</span>
+                  <span className="text-xs text-muted-foreground">
+                    しきい値 {lowBalanceThreshold.toLocaleString("ja-JP")}円以下
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted-foreground">
+              銀行系口座の残高がしきい値（現在 {lowBalanceThreshold.toLocaleString("ja-JP")}円）以下のときに表示します。
+              しきい値は設定タブで変更できます。カード・証券・年金・電子マネー・取引所などは残高が 0 でも正常なので対象外です。
+            </p>
+          </CardContent>
+        </Card>
+      )}
       {shortages.length > 0 && (
         <Card className="mb-6">
           <CardHeader>
