@@ -72,3 +72,6 @@
 - **手動更新は 1〜2 分かかる**（実測 97.7 秒 / 2026-11-26）。同時実行は `running` フラグで排他され、2回目は `409 {ok:false, error:"scrape is already running"}` を返す。UI 側はこれを「失敗」ではなく「他の更新が実行中」と出す（`apps/web/src/components/RefreshButton.tsx`）
 - **低残高警告（low_balance）は銀行系だけに絞った**（2026-11-29）。旧実装は `card/securities/pension` を除外する deny-list で、`other`（メルペイ・Zaif・Coincheck・モバイルSuica）が素通りして「消えない警告が8件」になっていた。allow-list に変え、判定は `isBankRow`（`!isCardRow && isBankLikeAccount`）に一本化。`isBankLikeAccount` は `institution_categories.name === "銀行"` も拾うので、`category="other"` の北陸労働金庫も対象に入る（実測: 労金は一覧で「銀行」グループに並ぶ）
 - **警告バッジの数字は理由を画面に出さないと謎になる**。`/accounts` の「警告: N件」は口座数で数えるが、内訳（低残高／取得エラー／引き落とし不足）を出していなかった。低残高はしきい値付きの一覧カードを追加し、`/accounts` 上で理由が読めるようにした
+- 低残高警告を絞った実測結果（2026-11-29 本番）: 8件 → **4件**（イオン銀行 35円 / 北陸労働金庫 400円 / 北國銀行 2,458円 / ドコモＳＭＴＢネット銀行 4,886円）。消えたのは メルペイ・Zaif・Coincheck・モバイルSuica（いずれも category=other かつ金融機関カテゴリが銀行でない）。**労金もドコモＳＭＴＢも金融機関カテゴリは「銀行」**なので allow-list で拾える
+- `isLowBalanceTarget` は `isBankRow && category !== "pension" && category !== "securities"`。金融機関が「銀行」でも iDeCo・証券口座は評価額なので除外（銀行グループに並ぶため、bank-like だけだと新たに対象へ入る穴があった）
+- 未対応: `/accounts` の「警告: N件」は `account_status`（error/updating/suspended）も数えるが、それを一覧するカードが無い。低残高カードを足したぶん残る謎はこの1種だけ（errorCount バッジで件数は見える）
