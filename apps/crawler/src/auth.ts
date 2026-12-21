@@ -170,6 +170,13 @@ async function fillCredentials(page: Page, loginId: string, password: string): P
     .first();
 
   if ((await emailInput.count()) === 0 || (await passwordInput.count()) === 0) {
+    // 2FA 未完了のセッションが残っていると sign_in は two_step_verifications へ飛ぶ。
+    // 入力欄が無い＝セレクタ破損ではなく「2FA 待ち」なので、その意味で投げる
+    if (isTwoFactorUrl(page.url())) {
+      throw new TwoFactorRequiredError(
+        "2段階認証の画面に遷移しました。設定タブから認証コードを入力して再実行してください。",
+      );
+    }
     throw new LoginRequiredError(
       "ログインフォームの入力欄が見つかりませんでした。SSNB_URLS.signIn の HTML を実測してセレクタを調整してください。",
     );
@@ -211,19 +218,32 @@ export async function getSession(headless = true): Promise<Session> {
   const { loginId, password } = credential;
 
   const browser = await chromium.launch({ headless });
-  const context = await browser.newContext({
-    ...(storageStateExists() ? { storageState: AUTH_STATE_PATH } : {}),
+  const contextOptions = {
     locale: "ja-JP",
     timezoneId: "Asia/Tokyo",
     userAgent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  };
+  let context = await browser.newContext({
+    ...(storageStateExists() ? { storageState: AUTH_STATE_PATH } : {}),
+    ...contextOptions,
   });
-  const page = await context.newPage();
+  let page = await context.newPage();
 
   let didFullLogin = false;
 
   if (await isLoggedIn(page)) {
     return { context, page, browser, didFullLogin };
+  }
+
+  // 保存済みセッションが 2FA 待ちのまま残っていると、/users/sign_in も two_step_verifications へ
+  // リダイレクトされ入力欄が無い（認証メールも期限切れ）。storageState を捨ててまっさらな
+  // コンテキストでパスワードから入り直し、新しい認証メールを送らせる。
+  if (isTwoFactorUrl(page.url())) {
+    await context.close();
+    invalidateStorageState();
+    context = await browser.newContext(contextOptions);
+    page = await context.newPage();
   }
 
   // フルログイン

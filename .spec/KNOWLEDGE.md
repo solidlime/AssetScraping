@@ -75,3 +75,5 @@
 - 低残高警告を絞った実測結果（2026-11-29 本番）: 8件 → **4件**（イオン銀行 35円 / 北陸労働金庫 400円 / 北國銀行 2,458円 / ドコモＳＭＴＢネット銀行 4,886円）。消えたのは メルペイ・Zaif・Coincheck・モバイルSuica（いずれも category=other かつ金融機関カテゴリが銀行でない）。**労金もドコモＳＭＴＢも金融機関カテゴリは「銀行」**なので allow-list で拾える
 - `isLowBalanceTarget` は `isBankRow && category !== "pension" && category !== "securities"`。金融機関が「銀行」でも iDeCo・証券口座は評価額なので除外（銀行グループに並ぶため、bank-like だけだと新たに対象へ入る穴があった）
 - 未対応: `/accounts` の「警告: N件」は `account_status`（error/updating/suspended）も数えるが、それを一覧するカードが無い。低残高カードを足したぶん残る謎はこの1種だけ（errorCount バッジで件数は見える）
+- **2FA 未完了の storageState が残ると sign_in も two_step_verifications に飛ぶ**（2026-12-22 実測）。`/users/sign_in` に goto してもフォームが無いので、`fillCredentials` が「入力欄が見つかりません（セレクタを調整せよ）」と誤報していた。実際は MF が「登録されていない端末」と判定してメール認証を要求しているだけで、セレクタは正常（実測: 2FA ページは `input[name=verification_code]` と `form[action$="/two_step_verifications/verify"]` を持ち、`OTP_INPUT_SELECTOR` で拾える）
+- 対処: `getSession` で `/accounts` が 2FA 画面に飛んだら `invalidateStorageState()` して**まっさらなコンテキストで入り直す**（新しい認証メールが送られる）。`fillCredentials` の入力欄ゼロ分岐も URL が 2FA なら `TwoFactorRequiredError` を投げるようにした
