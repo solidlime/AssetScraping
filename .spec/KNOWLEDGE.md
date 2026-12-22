@@ -77,3 +77,4 @@
 - 未対応: `/accounts` の「警告: N件」は `account_status`（error/updating/suspended）も数えるが、それを一覧するカードが無い。低残高カードを足したぶん残る謎はこの1種だけ（errorCount バッジで件数は見える）
 - **2FA 未完了の storageState が残ると sign_in も two_step_verifications に飛ぶ**（2026-12-22 実測）。`/users/sign_in` に goto してもフォームが無いので、`fillCredentials` が「入力欄が見つかりません（セレクタを調整せよ）」と誤報していた。実際は MF が「登録されていない端末」と判定してメール認証を要求しているだけで、セレクタは正常（実測: 2FA ページは `input[name=verification_code]` と `form[action$="/two_step_verifications/verify"]` を持ち、`OTP_INPUT_SELECTOR` で拾える）
 - 対処: `getSession` で `/accounts` が 2FA 画面に飛んだら `invalidateStorageState()` して**まっさらなコンテキストで入り直す**（新しい認証メールが送られる）。`fillCredentials` の入力欄ゼロ分岐も URL が 2FA なら `TwoFactorRequiredError` を投げるようにした
+- **OTP フォームは常時ポーリングしない**（2026-12-22）。`OtpForm` は以前マウント中ずっと 3 秒ごとに `/api/otp` を叩いていた（認証アタックのように見える無駄な通信）。今は「今すぐ更新」押下中（`RefreshButton` が `otp-poll-start` / `otp-poll-stop` イベントを発火）だけ 3 秒ポーリングし、それ以外はマウント時・タブ復帰時（visibilitychange）の 1 回だけ

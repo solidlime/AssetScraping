@@ -17,6 +17,8 @@ export function RefreshButton() {
   async function handleClick() {
     setRunning(true);
     setStatus("更新中… 1〜2分かかります");
+    // OTP フォームに「更新中だけポーリングして」と伝える
+    window.dispatchEvent(new Event("otp-poll-start"));
     try {
       const res = await fetch("/api/update", { method: "POST" });
       // 409 = 既に別の更新（定期更新含む）が走っている。失敗ではなく待てばよい
@@ -35,6 +37,7 @@ export function RefreshButton() {
       setStatus(`失敗: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setRunning(false);
+      window.dispatchEvent(new Event("otp-poll-stop"));
     }
   }
 

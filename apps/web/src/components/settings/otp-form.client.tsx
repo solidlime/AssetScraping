@@ -44,10 +44,35 @@ export function OtpForm() {
     }
   }, []);
 
+  // 常時ポーリングはしない（認証アタックに見えるし無駄）。
+  // 更新実行中（RefreshButton が発火するイベント）のあいだだけ 3 秒間隔で見る。
   useEffect(() => {
-    const timer = setInterval(() => void poll(), 3000);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer !== null) return;
+      void poll();
+      timer = setInterval(() => void poll(), 3000);
+    };
+    const stop = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      void poll();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
     void poll();
-    return () => clearInterval(timer);
+    window.addEventListener("otp-poll-start", start);
+    window.addEventListener("otp-poll-stop", stop);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stop();
+      window.removeEventListener("otp-poll-start", start);
+      window.removeEventListener("otp-poll-stop", stop);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [poll]);
 
   async function handleSubmit(e: React.FormEvent) {
