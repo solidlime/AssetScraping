@@ -92,8 +92,8 @@ export function isOtpInputVisible(page: Page): Promise<boolean> {
     .catch(() => false);
 }
 
-/** OTP 待ち秒数（web UI からの入力を最大で待つ） */
-export const OTP_WAIT_TIMEOUT_MS = Number(process.env.OTP_WAIT_TIMEOUT_MS ?? 5 * 60 * 1000);
+/** OTP 待ち秒数（web UI からの入力を最大で待つ）。MF の認証メールの有効期限が 10 分なので 10 分 */
+export const OTP_WAIT_TIMEOUT_MS = Number(process.env.OTP_WAIT_TIMEOUT_MS ?? 10 * 60 * 1000);
 
 export interface Session {
   context: BrowserContext;
