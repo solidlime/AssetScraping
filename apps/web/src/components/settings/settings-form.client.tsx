@@ -200,7 +200,7 @@ export function SettingsForm({
       <FormField
         label="引き落とし警告の日数（日）"
         htmlFor="withdrawal-alert-days"
-        description="クレカの引き落とし日までこの日数以内で、予定額が引き落とし口座の残高を超える場合に警告します。1〜30、既定は 7。"
+        description="金額が確定した引き落とし予定・固定費は日数に関係なく警告対象。この日数は日付だけで金額が未確定の予定に効きます（1〜30、既定 7）。"
       >
         <div className="flex items-center gap-2">
           <Input
