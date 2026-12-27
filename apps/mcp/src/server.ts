@@ -99,7 +99,7 @@ export function createMcpServer(): McpServer {
         .min(1)
         .max(30)
         .optional()
-        .describe("日付だけで金額が未確定の予定を何日後まで対象にするか（1〜30）。金額が確定した予定と固定費は日数に関係なく対象。省略時は DB 設定（既定 7）"),
+        .describe("日付だけで金額が未確定の予定を何日後まで対象にするか（1〜30）。金額が確定した予定と固定費は日数に関係なく対象。省略時は DB 設定（既定 14）"),
       withdrawal_account_id: z
         .string()
         .optional()
@@ -132,9 +132,9 @@ export function createMcpServer(): McpServer {
         .number()
         .int()
         .min(1)
-        .max(60)
+        .max(30)
         .optional()
-        .describe("日付だけで金額が未確定の予定を何日後まで対象にするか（1〜60）。金額が確定した予定と固定費は日数に関係なく対象。省略時は DB 設定（既定 14）"),
+        .describe("日付だけで金額が未確定の予定を何日後まで対象にするか（1〜30）。金額が確定した予定と固定費は日数に関係なく対象。省略時は DB 設定（既定 14）"),
     },
     ({ alert_days }) =>
       dbTool((db) => {
