@@ -286,7 +286,10 @@ function nextWithdrawalDate(day: number, today: string): string {
 }
 
 /**
- * 窓内（today から alertDays 日以内）の固定費と、口座単位の合算額。
+ * 次回の固定費と、口座単位の合算額。**固定費は窓（alertDays）で切らない** — 金額はユーザーが
+ * 入力した確定值なので、カードの「金額が確定していれば日数で切らない」と同じ扱いにする。
+ * 切っていた頃は、引き落とし日（例: 26日）を過ぎた翌日から翌月分が窓外になり、家賃などが
+ * 警告から丸ごと消えていた。
  * 合算額は**カード引き落とし予定の合算に固定費を足したもの** — 同じ口座からカードと固定費が
  * 落ちる場合に残高を2回使ってはいけないため。カード側の窓内合算は resolveWithdrawalWindow と共有する。
  */
@@ -297,11 +300,7 @@ function resolveScheduledPaymentWindow(
 ): { inWindow: { payment: ScheduledPayment; date: string }[]; totals: Map<string, number> } {
   const inWindow = payments
     .filter((payment) => payment.isActive)
-    .map((payment) => ({ payment, date: nextWithdrawalDate(payment.withdrawalDay, opts.today) }))
-    .filter(({ date }) => {
-      const remaining = daysUntil(opts.today, date);
-      return remaining >= 0 && remaining <= opts.alertDays;
-    });
+    .map((payment) => ({ payment, date: nextWithdrawalDate(payment.withdrawalDay, opts.today) }));
 
   const totals = new Map(resolveWithdrawalWindow(rows, opts)?.totals ?? []);
   for (const { payment } of inWindow) {

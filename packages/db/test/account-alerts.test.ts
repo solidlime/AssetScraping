@@ -727,9 +727,20 @@ describe("getAccountAlerts / scheduled_payment", () => {
     expect(paymentAlerts()).toHaveLength(0);
   });
 
-  it("窓外（alertDays 超過）の固定費は返らない", () => {
+  it("窓外（alertDays 超過）でも次回の固定費は返る（確定額なので日数で切らない）", () => {
     seedFixedCost("rent", "家賃", 50_000, 27, "bank-1");
-    expect(paymentAlerts(TODAY, 1)).toHaveLength(0);
+    // 既定窓 7 日に対して 2 日後、alertDays=1 でも固定費は金額が確定しているので対象
+    expect(paymentAlerts(TODAY, 1)).toHaveLength(1);
+  });
+
+  it("窓外の固定費も口座単位の合算に入る（月次固定費が警告から消えない）", () => {
+    seedAccount("bank-1", "青空銀行", "青空銀行", 10_000);
+    seedCard("card-1", "カード", { amount: 8_000, date: "2026-10-26", withdrawalAccountId: "bank-1" });
+    // 11/24 は TODAY(10/25) から 30 日後で窓外。それでも次回の固定費として合算する
+    seedFixedCost("rent", "家賃", 50_000, 24, "bank-1");
+    const summaries = summarizeWithdrawals(getUpcomingWithdrawals(db, { today: TODAY }));
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatchObject({ amount: 58_000, balance: 10_000, shortage: 48_000, balanceAfter: -48_000 });
   });
 
   it("isActive=false の固定費は対象外", () => {
@@ -789,8 +800,8 @@ describe("getAccountAlerts / scheduled_payment", () => {
 
   it("引き落とし日を過ぎていれば翌月に繰り越す", () => {
     seedFixedCost("rent", "家賃", 50_000, 15, "bank-1");
-    // 翌月 11/15 は 21 日後: 既定 7 日窓では出ない
-    expect(paymentAlerts()).toHaveLength(0);
+    // TODAY=10/25 の翌月 11/15。窓に関係なく次回として返る
+    expect(paymentAlerts()[0]?.scheduledWithdrawalDate).toBe("2026-11-15");
     expect(paymentAlerts(TODAY, 21)[0]?.scheduledWithdrawalDate).toBe("2026-11-15");
   });
 

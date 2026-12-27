@@ -92,7 +92,7 @@ export default async function AccountsPage() {
             <WithdrawalGroups summaries={shortages} />
             <p className="mt-3 text-xs text-muted-foreground">
               引き落とし後の残高がマイナスになる口座を表示しています（不足額・残高・引き落とし額はすべて引落元口座単位の
-              合算値）。引き落とし日が直近 {alertDays} 日以内、または金額が確定した予定のみを合算し、
+              合算値）。引き落とし日が直近 {alertDays} 日以内の予定と金額が確定した予定（固定費・確定済みのカード請求）を合算し、
               金額・期日が未確定のカードは表示しません。
             </p>
           </CardContent>

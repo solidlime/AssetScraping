@@ -81,8 +81,12 @@ export function withdrawalWarning(db: Database): string | null {
       s.items.length <= 2
         ? s.items.map((i) => i.paymentName ?? i.accountName).join(" + ")
         : `${s.items[0]!.paymentName ?? s.items[0]!.accountName} ほか${s.items.length - 1}件`;
+    // 固定費は翌月分になることもあるので、日付が複数に渡るなら範囲で出す
+    const dates = [...new Set(s.items.map((i) => i.date))].sort((a, b) => a.localeCompare(b));
+    const when =
+      dates.length > 1 ? `${dates[0]}〜${dates.at(-1)}（最短${days}日後）` : `${s.date}（${days}日後）`;
     lines.push(
-      `  ${s.date}（${days}日後）${s.withdrawalAccountName}: 予定 ${yen(s.amount)}（${names}） / 残高 ${yen(s.balance)} / 引き落とし後 ${yen(s.balanceAfter)}`,
+      `  ${when}${s.withdrawalAccountName}: 予定 ${yen(s.amount)}（${names}） / 残高 ${yen(s.balance)} / 引き落とし後 ${yen(s.balanceAfter)}`,
     );
   }
   return lines.join("\n");
