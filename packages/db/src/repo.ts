@@ -233,6 +233,7 @@ export function saveScheduledWithdrawal(
     .set({
       scheduledWithdrawalAmount: input.amount,
       scheduledWithdrawalDate: input.date,
+      // SSNB は金額が判明したときだけ amount/date を返すので、両方非 null＝確定済み
       scheduledWithdrawalConfirmed: input.amount !== null && input.date !== null,
       updatedAt: nowIso(),
     })

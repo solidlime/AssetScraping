@@ -200,7 +200,7 @@ export function SettingsForm({
       <FormField
         label="引き落とし警告の日数（日）"
         htmlFor="withdrawal-alert-days"
-        description="金額が確定した引き落とし予定・固定費は日数に関係なく警告対象。この日数は日付だけで金額が未確定の予定に効きます（1〜30、既定 14）。"
+        description="引き落とし日までこの日数以内のクレカの予定を警告対象にします（1〜30、既定 14）。固定費は日数に関係なく次回分を常に対象。"
       >
         <div className="flex items-center gap-2">
           <Input

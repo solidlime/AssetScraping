@@ -62,7 +62,7 @@ interface AlertRow {
   withdrawalAccountId: string | null;
   scheduledWithdrawalAmount: number | null;
   scheduledWithdrawalDate: string | null;
-  /** マネフォが請求額を確定させたか。true なら日数に関係なく予定として扱う */
+  /** amount/date が揃った時点で true（ssnb は金額判明時のみ両方返す）。窓判定には使わない */
   scheduledWithdrawalConfirmed: boolean;
 }
 
@@ -203,9 +203,10 @@ function resolveWithdrawalWindow(
     if (row.scheduledWithdrawalAmount === null || row.scheduledWithdrawalDate === null) return false;
     const remaining = daysUntil(opts.today, row.scheduledWithdrawalDate);
     if (remaining < 0) return false;
-    // 金額が確定していれば日数で切らない。カードの予定額は毎月14日頃に確定するので、
-    // 「引き落とし日の N 日前」まで待つと確定済みの請求を無視してしまう
-    return row.scheduledWithdrawalConfirmed || remaining <= opts.alertDays;
+    // 窓（alertDays 日以内）で切る。以前は scheduledWithdrawalConfirmed なら窓外でも
+    // 通していたが、ssnb は金額が判明した時点で amount と date を揃えて返すため
+    // 同フラグは常に true（repo.ts の saveScheduledWithdrawal）＝日数設定が死んでいた。
+    return remaining <= opts.alertDays;
   });
   if (inWindow.length === 0) return null;
 
@@ -287,7 +288,7 @@ function nextWithdrawalDate(day: number, today: string): string {
 
 /**
  * 次回の固定費と、口座単位の合算額。**固定費は窓（alertDays）で切らない** — 金額はユーザーが
- * 入力した確定値なので、カードの「金額が確定していれば日数で切らない」と同じ扱いにする。
+ * 入力した確定値なので、クレカの日数窓とは別扱いにする。
  * 切っていた頃は、引き落とし日（例: 26日）を過ぎた翌日から翌月分が窓外になり、家賃などが
  * 警告から丸ごと消えていた。
  * 合算額は**カード引き落とし予定の合算に固定費を足したもの** — 同じ口座からカードと固定費が

@@ -241,8 +241,7 @@ describe("getAccountAlerts / scheduled_withdrawal", () => {
     expect(scheduledKinds()).toHaveLength(0);
   });
 
-  it("金額が確定していれば窓の外でも予定に含める", () => {
-    // カードの請求額は毎月14日頃に確定する。確定済みなら引き落とし日が先でも予定として見せる
+  it("窓の外なら金額が確定していても含めない（alertDays が効く）", () => {
     seedAccount("bank-1", "青空銀行", "青空銀行", 0, "ok", seedBankCategory());
     seedCard("card-1", "楽天カード", {
       amount: 281_376,
@@ -250,7 +249,11 @@ describe("getAccountAlerts / scheduled_withdrawal", () => {
       withdrawalAccountId: "bank-1",
       confirmed: true,
     });
-    expect(getUpcomingWithdrawals(db, { today: TODAY }).map((i) => i.accountId)).toEqual(["card-1"]);
+    expect(getUpcomingWithdrawals(db)).toHaveLength(0);
+    // 窓を広げれば入る
+    expect(
+      getUpcomingWithdrawals(db, { withdrawalAlertDays: DEFAULT_WITHDRAWAL_ALERT_DAYS + 1 }).map((i) => i.accountId),
+    ).toEqual(["card-1"]);
   });
 
   it("金額が欠損なら警告しない（誤警告より無警告）", () => {
