@@ -36,6 +36,7 @@
 - [x] T027: F8 再レビュー指摘対応 — `parse.test.ts` を実測 name 12件に更新（SBI新生銀行/北國銀行/北陸労働金庫/SBI証券/SBIベネフィットシステムズ 等、実測セル7行＝6口座を固定）、`normalizeMinus` に U+FF0D/U+2013 追加（`Number("−345873")` が NaN になるのが真因だったため `\s` 除去も実施）、`ScrapeRun.transactionsSkipped` 追加、`UpsertAccountInput.category` を `StoredAccountCategory` 化、旧世代 transactions 移行スクリプト `packages/db/src/scripts/fix-fallback-transactions.ts`（既定 dry-run、`--apply` で削除＋`liability_category` NULL 化、存在しない account_id と混在は中断）
 
 ## 優先度：中
+- [x] T029: web — C/F に「資金の流れ」サンキー図カード（sankey-flow.tsx / sankey-flow-utils.ts / cash-flow-sankey.tsx、/cf/[month] と /cf に配線、純粋関数のテスト）
 - [ ] T010: README・ドキュメント整備
 
 ## 優先度：低

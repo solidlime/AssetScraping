@@ -81,3 +81,8 @@
 - **固定費は窓（`withdrawalAlertDays`）で切らない**（2026-12-27 修正）。ユーザー入力なので金額は確定済み＝カードの「`scheduledWithdrawalConfirmed` なら日数で切らない」と同じ扱い。切っていた頃は、引き落とし日（例: 26日）を過ぎた翌日から翌月分が窓外になり、**家賃などが引き落とし警告から丸ごと消えていた**（実例: 12/27 に「予定 39,735円（楽天カード）」だけになり、家賃 53,000 / 奨学金 15,000 / iDeCo 5,000 が消えた。真の不足は 103,438円）
 - 警告行の日付は、`items` の日付が複数に渡るとき `最短〜最遅（最短N日後）` の範囲で出す（`apps/mcp/src/tools.ts` の `withdrawalWarning`）。口座単位の `date` は最も早い日なので、そのまま出すと翌月分まで「1日後」に見える
 - **`scheduledWithdrawalConfirmed` は窓判定に使えない**（2026-12-27）。`repo.ts` の `saveScheduledWithdrawal` は amount/date が両方非 null なら true にする＝ssnb は金額が判明したときだけ両方返す（未定は行が「−」で null）ため本番で常に true。以前の `scheduledWithdrawalConfirmed || remaining <= alertDays` は日数設定（`withdrawal_alert_days`）が実質死んでいたので、窓判定は `remaining <= alertDays` のみに直した。振る舞いは「クレカは引き落とし日まで N 日以内の予定だけ警告、固定費は日数に関係なく次回分を常に対象」
+
+## 資金の流れサンキー図（T029）
+- 月次サンキーは getMonthlyCategoryTotals（支出カテゴリ）+ getTransactionsByMonth（収入サブカテゴリ）。年間は getMfTransactions（明細のある月のみ）+ getMonthlySummaries の累計との差分を「内訳なし」ノードで補う
+- /cf の累計カードは monthly summaries 由来で明細と一致しないため、差分を「内訳なし」に束ねないとサンキーと累計が食い違う
+- 描画は依存追加なしの自前 SVG（3列固定・ノード/リボン/ラベル列/ツールチップ）。右ラベルは spreadLabelYs + 引き出し線でノードが細くても重ならない

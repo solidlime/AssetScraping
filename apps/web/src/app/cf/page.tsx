@@ -2,6 +2,7 @@ import { getMonthlySummaries } from "@asset-scraping/db";
 import { mfUrls } from "@/lib/mf-urls";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CashFlowSankeyYear } from "../../components/info/cash-flow-sankey";
 import { MonthlyIncomeExpenseChart } from "../../components/info/monthly-income-expense-chart";
 import { MonthlySummaryCard } from "../../components/info/monthly-summary-card";
 import { TransactionStats } from "../../components/info/transaction-stats";
@@ -70,6 +71,8 @@ export default async function CFPage() {
                   </p>
                 </div>
               </div>
+
+              <CashFlowSankeyYear year={year} />
 
               {/* Category breakdown for the year */}
               <TransactionStats year={year} />

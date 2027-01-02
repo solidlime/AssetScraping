@@ -2,6 +2,7 @@ import { getMonthlySummaryByMonth } from "@asset-scraping/db";
 import { mfUrls } from "@/lib/mf-urls";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CashFlowSankeyMonth } from "../../../components/info/cash-flow-sankey";
 import { CategoryBreakdown } from "../../../components/info/category-breakdown/category-breakdown";
 import { TransactionTable } from "../../../components/info/transaction-table/transaction-table";
 import { MonthSelector } from "../../../components/layout/month-selector";
@@ -36,6 +37,8 @@ export default async function CFMonthPage({ params }: { params: Promise<{ month:
       href={mfUrls.cashFlow}
       options={<MonthSelector currentMonth={month} basePath="/cf" />}
     >
+      <CashFlowSankeyMonth month={month} />
+
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
         <CategoryBreakdown month={month} type="income" />
         <CategoryBreakdown month={month} type="expense" />
